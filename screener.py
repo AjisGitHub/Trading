@@ -8,6 +8,10 @@ Finds stocks that today:
   4. came out of a tight prior range (last 15 sessions within 10%)
   5. pass basic liquidity filters (price > 100, avg volume > 100k)
 
+Universe: every NSE equity (series EQ), downloaded fresh from NSE's official
+list each run. If NSE blocks that download, the last saved list is used, and
+failing that, symbols.txt.
+
 Data: Yahoo Finance first. Any symbol Yahoo can't supply is fetched from
 NSE's official daily bhavcopy files (cached in ./bhav_cache).
 
@@ -40,7 +44,7 @@ BASE_DAYS = 15           # length of the prior consolidation
 MAX_BASE_RANGE = 0.10    # base must be within 10% (high-low)/low
 MIN_PRICE = 100
 MIN_AVG_VOLUME = 100_000
-BATCH_SIZE = 40
+BATCH_SIZE = 50
 MIN_COVERAGE = 0.8       # mark run INCOMPLETE if less than 80% of symbols have data
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -50,6 +54,8 @@ DATA_DIR = Path("data")
 DOCS_DIR = Path("docs")
 RESULTS_CSV = DATA_DIR / "results.csv"
 RUNS_CSV = DATA_DIR / "runs.csv"
+EQUITY_LIST_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
+SYMBOLS_CACHE = DATA_DIR / "symbols_cache.csv"
 BHAV_URL = "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{d}.csv"
 BHAV_COLS = ["SYMBOL", "SERIES", "DATE1", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY"]
 
@@ -58,10 +64,36 @@ RUN_COLS = ["run_time", "data_date", "status", "scanned", "total", "matches", "n
 
 
 # ---------------------------------------------------------------- symbols
-def load_symbols(path="symbols.txt"):
-    with open(path) as f:
-        syms = [l.strip().upper() for l in f if l.strip() and not l.startswith("#")]
-    return sorted(set(syms))
+def load_symbols(notes, fallback_path="symbols.txt"):
+    """All NSE EQ-series symbols: live NSE list, else last saved list, else symbols.txt."""
+    try:
+        r = _nse_session().get(EQUITY_LIST_URL, timeout=30)
+        r.raise_for_status()
+        df = pd.read_csv(io.StringIO(r.text), skipinitialspace=True)
+        df.columns = [c.strip() for c in df.columns]
+        df["SERIES"] = df["SERIES"].astype(str).str.strip()
+        syms = sorted(set(df.loc[df["SERIES"] == "EQ", "SYMBOL"].astype(str).str.strip().str.upper()))
+        if len(syms) < 1000:
+            raise ValueError(f"NSE list had only {len(syms)} EQ symbols")
+        DATA_DIR.mkdir(exist_ok=True)
+        pd.Series(syms, name="symbol").to_csv(SYMBOLS_CACHE, index=False)
+        return syms
+    except Exception as e:
+        print(f"Could not load NSE equity list: {e}", file=sys.stderr)
+
+    if SYMBOLS_CACHE.exists():
+        try:
+            syms = pd.read_csv(SYMBOLS_CACHE)["symbol"].astype(str).tolist()
+            if syms:
+                notes.append("NSE stock list unavailable today; used the last saved list.")
+                return syms
+        except Exception:
+            pass
+
+    with open(fallback_path) as f:
+        syms = sorted({l.strip().upper() for l in f if l.strip() and not l.startswith("#")})
+    notes.append("NSE stock list unavailable; scanned only the stocks in symbols.txt.")
+    return syms
 
 
 # ---------------------------------------------------------------- Yahoo
@@ -77,7 +109,10 @@ def fetch_yahoo(symbols):
             )
         except Exception as e:
             print(f"Yahoo batch {i} failed: {e}", file=sys.stderr)
+            time.sleep(5)
             continue
+        print(f"Yahoo: {min(i + BATCH_SIZE, len(symbols))}/{len(symbols)}", flush=True)
+        time.sleep(1)
         for sym, tk in zip(batch, tickers):
             try:
                 df = data[tk] if isinstance(data.columns, pd.MultiIndex) else data
@@ -334,8 +369,8 @@ def build_page():
 
 # ---------------------------------------------------------------- main
 def run():
-    symbols = load_symbols()
     notes = []
+    symbols = load_symbols(notes)
 
     data = fetch_yahoo(symbols)
     missing = [s for s in symbols if s not in data]
