@@ -1,0 +1,162 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SMA 400 exit test</title><style>body{font-family:sans-serif}td,th{border:1px solid #ccc;padding:6px}table{border-collapse:collapse}</style><h2>Book half vs hold all</h2><div style="overflow-x:auto"><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>rules</th>
+      <th>exit</th>
+      <th>trades</th>
+      <th>win %</th>
+      <th>avg per trade %</th>
+      <th>profit factor</th>
+      <th>PF before split</th>
+      <th>PF after split</th>
+      <th>avg without best 1% %</th>
+      <th>losing streak</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>All four filters</td>
+      <td>Book half</td>
+      <td>187.0</td>
+      <td>34.2</td>
+      <td>-0.25</td>
+      <td>0.96</td>
+      <td>0.62</td>
+      <td>1.03</td>
+      <td>-0.94</td>
+      <td>16.0</td>
+    </tr>
+    <tr>
+      <td>All four filters</td>
+      <td>Hold all</td>
+      <td>187.0</td>
+      <td>21.4</td>
+      <td>1.40</td>
+      <td>1.24</td>
+      <td>0.64</td>
+      <td>1.38</td>
+      <td>0.14</td>
+      <td>26.0</td>
+    </tr>
+    <tr>
+      <td>Basic rules</td>
+      <td>Book half</td>
+      <td>3636.0</td>
+      <td>37.3</td>
+      <td>0.75</td>
+      <td>1.18</td>
+      <td>1.43</td>
+      <td>1.03</td>
+      <td>-0.18</td>
+      <td>26.0</td>
+    </tr>
+    <tr>
+      <td>Basic rules</td>
+      <td>Hold all</td>
+      <td>3661.0</td>
+      <td>25.1</td>
+      <td>1.51</td>
+      <td>1.35</td>
+      <td>1.59</td>
+      <td>1.18</td>
+      <td>-0.05</td>
+      <td>51.0</td>
+    </tr>
+    <tr>
+      <td>Beats Nifty (6 months)</td>
+      <td>Book half</td>
+      <td>2388.0</td>
+      <td>37.1</td>
+      <td>0.78</td>
+      <td>1.18</td>
+      <td>1.48</td>
+      <td>1.01</td>
+      <td>-0.20</td>
+      <td>20.0</td>
+    </tr>
+    <tr>
+      <td>Beats Nifty (6 months)</td>
+      <td>Hold all</td>
+      <td>2397.0</td>
+      <td>25.4</td>
+      <td>1.49</td>
+      <td>1.32</td>
+      <td>1.63</td>
+      <td>1.14</td>
+      <td>-0.08</td>
+      <td>61.0</td>
+    </tr>
+    <tr>
+      <td>Nifty above 200 DMA</td>
+      <td>Book half</td>
+      <td>2828.0</td>
+      <td>37.8</td>
+      <td>0.85</td>
+      <td>1.21</td>
+      <td>1.38</td>
+      <td>1.08</td>
+      <td>-0.14</td>
+      <td>24.0</td>
+    </tr>
+    <tr>
+      <td>Nifty above 200 DMA</td>
+      <td>Hold all</td>
+      <td>2849.0</td>
+      <td>24.6</td>
+      <td>1.51</td>
+      <td>1.35</td>
+      <td>1.49</td>
+      <td>1.23</td>
+      <td>-0.12</td>
+      <td>54.0</td>
+    </tr>
+    <tr>
+      <td>SMA 400 flat/rising</td>
+      <td>Book half</td>
+      <td>991.0</td>
+      <td>35.4</td>
+      <td>0.10</td>
+      <td>1.02</td>
+      <td>1.05</td>
+      <td>1.02</td>
+      <td>-0.67</td>
+      <td>16.0</td>
+    </tr>
+    <tr>
+      <td>SMA 400 flat/rising</td>
+      <td>Hold all</td>
+      <td>1002.0</td>
+      <td>23.9</td>
+      <td>0.93</td>
+      <td>1.22</td>
+      <td>1.15</td>
+      <td>1.25</td>
+      <td>-0.55</td>
+      <td>25.0</td>
+    </tr>
+    <tr>
+      <td>Volume 1.5x</td>
+      <td>Book half</td>
+      <td>2120.0</td>
+      <td>37.3</td>
+      <td>0.84</td>
+      <td>1.18</td>
+      <td>1.37</td>
+      <td>1.05</td>
+      <td>-0.12</td>
+      <td>20.0</td>
+    </tr>
+    <tr>
+      <td>Volume 1.5x</td>
+      <td>Hold all</td>
+      <td>2126.0</td>
+      <td>25.4</td>
+      <td>1.44</td>
+      <td>1.29</td>
+      <td>1.44</td>
+      <td>1.19</td>
+      <td>-0.09</td>
+      <td>47.0</td>
+    </tr>
+  </tbody>
+</table></div>
