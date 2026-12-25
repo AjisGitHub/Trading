@@ -8,3 +8,4 @@ run_time,data_date,status,scanned,total,matches,notes
 23 Dec 2026 02:03 IST,2026-12-22,OK,39,2457,0,2418 symbol(s) skipped: latest bar older than 22 Dec 2026.
 24 Dec 2026 01:17 IST,2026-12-23,OK,25,2459,0,2434 symbol(s) skipped: latest bar older than 23 Dec 2026.
 25 Dec 2026 01:16 IST,2026-12-24,OK,47,2459,0,Yahoo had no data for 1 symbol(s); tried NSE fallback. | 2412 symbol(s) skipped: latest bar older than 24 Dec 2026.
+26 Dec 2026 01:02 IST,2026-12-24,OK,2459,2459,0,
