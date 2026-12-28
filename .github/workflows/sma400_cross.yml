@@ -1,10 +1,13 @@
 name: SMA 400 cross list
 on:
   schedule:
-    - cron: "30 12 * * 1-5"   # 6:00 PM IST, Monday to Friday
+    - cron: "*/30 4-9 * * 1-5"   # every 30 min, 9:30 AM to 3:00 PM IST
+    - cron: "30 12 * * 1-5"      # 6:00 PM IST, final closing data
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: sma400-cross
 jobs:
   cross:
     runs-on: ubuntu-latest
