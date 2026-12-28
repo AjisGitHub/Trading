@@ -70,7 +70,7 @@ The list updates about every 30 minutes in market hours. This page reloads itsel
 <p><span class="tag up">▲ Moved above</span> Price went from below the average to above it.</p>
 <p><span class="tag down">▼ Moved below</span> Price went from above the average to below it.</p>
 <p><b>Gap</b> shows how far the latest price is from the average. Under 1% is marked “Near line” and can easily cross back.</p>
-<p><b>Company size</b> follows NSE index membership: Nifty 50 and Nifty 100 (large), Midcap 150, Smallcap 250 and Microcap 250.</p></div>
+<p><b>Company size</b> follows NSE index membership: Nifty 50 and Nifty 100 (large), Midcap 150, Smallcap 250 and Microcap 250. <b>Outside top 750</b> means the company is in none of these: usually a very small company, with higher risk.</p></div>
 <div class="cards"><div class="card">Stocks in list<b>__ALL__</b></div>
 <div class="card g">Moved above<b>__UP__</b></div>
 <div class="card r">Moved below<b>__DOWN__</b></div></div>
@@ -126,27 +126,62 @@ def index_list(name):
         return {}
 
 
+# NSE sector names and Yahoo sector names -> short labels
+SHORT = {
+    "Financial Services": "FINANCE", "Healthcare": "HEALTHCARE",
+    "Information Technology": "IT", "Technology": "IT",
+    "Fast Moving Consumer Goods": "FMCG", "Consumer Defensive": "FMCG",
+    "Automobile and Auto Components": "AUTO", "Capital Goods": "CAPITAL GOODS",
+    "Industrials": "INDUSTRIALS", "Consumer Durables": "DURABLES",
+    "Consumer Services": "CONSUMER", "Consumer Cyclical": "CONSUMER",
+    "Oil Gas & Consumable Fuels": "OIL & GAS", "Oil, Gas & Consumable Fuels": "OIL & GAS",
+    "Energy": "ENERGY", "Power": "POWER", "Utilities": "POWER",
+    "Metals & Mining": "METALS", "Basic Materials": "MATERIALS",
+    "Chemicals": "CHEMICALS", "Construction": "INFRA",
+    "Construction Materials": "CEMENT & MATERIALS", "Realty": "REALTY",
+    "Real Estate": "REALTY", "Telecommunication": "TELECOM",
+    "Communication Services": "MEDIA & TELECOM",
+    "Media Entertainment & Publication": "MEDIA", "Textiles": "TEXTILES",
+    "Services": "SERVICES", "Diversified": "DIVERSIFIED",
+}
+# Finer labels taken from Yahoo's industry text (first match wins)
+FINE = (("drug", "PHARMA"), ("biotech", "PHARMA"), ("bank", "BANK"),
+        ("auto", "AUTO"), ("chemical", "CHEMICALS"), ("steel", "METALS"),
+        ("metal", "METALS"), ("aluminum", "METALS"), ("textile", "TEXTILES"))
+
+
+def short_sector(sym, sector):
+    """Ask Yahoo only when NSE gave no sector, or for healthcare (to spot pharma)."""
+    industry = ""
+    if not sector or sector == "Healthcare":
+        try:
+            info = yf.Ticker(sym + ".NS").info
+            sector = sector or info.get("sector") or ""
+            industry = (info.get("industry") or "").lower()
+        except Exception as e:
+            print(sym, "sector unavailable:", e)
+    for word, label in FINE:
+        if word in industry:
+            return label
+    return SHORT.get(sector, sector.upper()) or "NOT AVAILABLE"
+
+
 def cap_and_sector(syms):
     """Cap comes from NSE index membership; sector from NSE, else Yahoo."""
-    levels = [("Nifty 50 (Large)", index_list("ind_nifty50list")),
-              ("Large cap", index_list("ind_nifty100list")),
-              ("Mid cap", index_list("ind_niftymidcap150list")),
-              ("Small cap", index_list("ind_niftysmallcap250list")),
-              ("Micro cap", index_list("ind_niftymicrocap250_list"))]
+    levels = [("NIFTY 50", index_list("ind_nifty50list")),
+              ("LARGE CAP", index_list("ind_nifty100list")),
+              ("MID CAP", index_list("ind_niftymidcap150list")),
+              ("SMALL CAP", index_list("ind_niftysmallcap250list")),
+              ("MICRO CAP", index_list("ind_niftymicrocap250_list"))]
     complete = all(members for _, members in levels)
     out = {}
     for sym in syms:
-        cap, sector = "Micro cap / other" if complete else "Not available", ""
+        cap, sector = "OUTSIDE TOP 750" if complete else "NOT AVAILABLE", ""
         for label, members in levels:
             if sym in members:
                 cap, sector = label, members[sym]
                 break
-        if not sector:
-            try:
-                sector = yf.Ticker(sym + ".NS").info.get("sector") or ""
-            except Exception as e:
-                print(sym, "sector unavailable:", e)
-        out[sym] = (cap, sector or "Not available")
+        out[sym] = (cap, short_sector(sym, sector))
     return out
 
 
