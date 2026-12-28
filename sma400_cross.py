@@ -1,13 +1,14 @@
 """List every NSE stock whose daily close crossed the SMA 400 recently."""
-import os, time
+import io, os, time
 from html import escape
 from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
 
 import pandas as pd
+import requests
 import yfinance as yf
 
-from sma400_screener import BATCH, MIN_TURNOVER, symbols
+from sma400_screener import BATCH, MIN_TURNOVER, NSE_LIST, symbols
 
 SMA_LEN = 400
 DAYS = 5          # show crosses from the last 5 trading days
@@ -50,46 +51,94 @@ button{cursor:pointer}button.on{background:#3b2d7d;color:#fff}
 table{width:100%;border-collapse:collapse;white-space:nowrap}
 th{background:#3b2d7d;color:#fff;text-align:right;padding:12px}
 td{padding:10px 12px;text-align:right;border-bottom:1px solid #e8e8f3}
-th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+th:nth-child(-n+4),td:nth-child(-n+4){text-align:left}
 tr:nth-child(even) td{background:#f8f8fd}
 a{color:#3b2d7d;font-weight:600}
 .tag{padding:3px 10px;border-radius:12px;font-size:.85rem;font-weight:600}
+.logo{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:#fff;font-weight:700;overflow:hidden;position:relative}
+.logo img{position:absolute;width:100%;height:100%;object-fit:contain;background:#fff}
+small{display:block;color:#5d5d7a;font-size:.8rem;white-space:normal;min-width:150px}
+.help{background:#fff;border-radius:10px;padding:14px 18px;line-height:1.6}.help p{margin:4px 0}
+th{cursor:pointer}footer{color:#5d5d7a;font-size:.85rem;margin-top:16px;line-height:1.6}
 .up{background:#dcf5e5;color:#0b6e30}.down{background:#fde3e5;color:#a5222c}
 </style></head><body>
 <header><h1>SMA 400 crosses</h1><p>NSE daily candles. Run: __RUN__</p></header><main>
 __NOTE__
+<div class="help"><p><b>What is this page?</b> It lists NSE stocks whose daily closing price recently moved across their 400-day average price (SMA 400), a long-term trend line.</p>
+<p><span class="tag up">▲ Moved above</span> Price went from below the average to above it.</p>
+<p><span class="tag down">▼ Moved below</span> Price went from above the average to below it.</p>
+<p><b>Gap</b> shows how far the latest price is from the average. Under 1% is marked “Near line” and can easily cross back.</p></div>
 <div class="cards"><div class="card">Stocks in list<b>__ALL__</b></div>
-<div class="card g">Crossed above<b>__UP__</b></div>
-<div class="card r">Crossed below<b>__DOWN__</b></div></div>
-<div class="tools"><input id="q" placeholder="Search symbol" aria-label="Search symbol">
+<div class="card g">Moved above<b>__UP__</b></div>
+<div class="card r">Moved below<b>__DOWN__</b></div></div>
+<div class="tools"><input id="q" placeholder="Search name or symbol" aria-label="Search name or symbol">
 <button class="on" data-f="">All</button><button data-f="ABOVE">Above</button>
 <button data-f="BELOW">Below</button></div>
-<div class="wrap"><table><thead><tr><th>Date</th><th>Symbol</th><th>Cross</th>
-<th>Close on cross</th><th>Latest close</th><th>SMA 400</th><th>Distance from SMA</th></tr></thead>
-<tbody>__ROWS__</tbody></table></div></main>
+<div class="wrap"><table><thead><tr><th>Crossed on</th><th>Logo</th><th>Symbol</th><th>Direction</th>
+<th>Price on that day</th><th>Latest price</th><th>400-day average</th><th>Gap</th></tr></thead>
+<tbody>__ROWS__</tbody></table></div>
+<footer>Tap a column heading to sort, or a symbol to open its chart. Stocks trading under about ₹1 crore a day are left out. Prices come from Yahoo Finance and may contain errors.<br>
+This is information only, not advice to buy or sell. In our backtest, buying on this cross did not pass the test.</footer></main>
 <script>
 var side="",q=document.getElementById("q");
 function show(){document.querySelectorAll("tbody tr").forEach(function(r){
 r.hidden=(side&&r.dataset.c!==side)||r.dataset.s.indexOf(q.value.toUpperCase())<0})}
 q.oninput=show;
+document.querySelectorAll("th").forEach(function(h,i){var d=1;h.onclick=function(){
+var b=document.querySelector("tbody");
+Array.from(b.rows).sort(function(x,y){
+var k=function(r){var c=r.cells[i];return c.dataset.v||c.textContent};
+return d*k(x).localeCompare(k(y),undefined,{numeric:true})}).forEach(function(r){b.appendChild(r)});
+d=-d}});
 document.querySelectorAll("button").forEach(function(b){b.onclick=function(){
 document.querySelector("button.on").className="";b.className="on";side=b.dataset.f;show()}});
 </script></body></html>"""
 
 
+def company_names():
+    try:
+        r = requests.get(NSE_LIST, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+        r.raise_for_status()
+        df = pd.read_csv(io.StringIO(r.text))
+        df.columns = df.columns.str.strip()
+        return dict(zip(df["SYMBOL"].str.strip(), df["NAME OF COMPANY"].str.strip()))
+    except Exception as e:
+        print("Company names unavailable:", e)
+        return {}
+
+
+def logo(sym):
+    """Coloured initials; docs/logos/SYMBOL.png is shown instead if you add it."""
+    colours = ("#3b2d7d", "#c2571a", "#0f766e", "#a5222c", "#1d5fa8", "#7a3e8e")
+    img = ""
+    if os.path.exists(f"docs/logos/{sym}.png"):
+        img = f'<img src="logos/{quote(sym)}.png" alt="">'
+    colour = colours[sum(map(ord, sym)) % len(colours)]
+    return (f'<span class="logo" style="background:{colour}" aria-hidden="true">'
+            f'{escape(sym[:2])}{img}</span>')
+
+
 def write_page(t):
+    names = company_names()
     now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
     rows = ""
     for r in t.itertuples():
         gap = 100 * (r.latest_close / r.latest_sma400 - 1)
         up = r.cross == "ABOVE"
         link = "https://www.tradingview.com/chart/?symbol=NSE:" + quote(r.symbol.replace("&", "_").replace("-", "_"))
-        rows += (f'<tr data-c="{r.cross}" data-s="{escape(r.symbol)}"><td>{r.date}</td>'
-                 f'<td><a href="{link}" target="_blank" rel="noopener">{escape(r.symbol)}</a></td>'
-                 f'<td><span class="tag {"up" if up else "down"}">{"▲ Above" if up else "▼ Below"}</span></td>'
-                 f'<td>{r.close_on_cross:,.2f}</td><td>{r.latest_close:,.2f}</td>'
-                 f'<td>{r.latest_sma400:,.2f}</td>'
-                 f'<td style="color:{"#108a3e" if gap >= 0 else "#c8323c"}">{gap:+.2f}%</td></tr>')
+        name = names.get(r.symbol, "")
+        day = pd.to_datetime(r.date).strftime("%d %b %Y")
+        near = '<small>Near line</small>' if abs(gap) < 1 else ""
+        find = escape((r.symbol + " " + name).upper())
+        rows += (f'<tr data-c="{r.cross}" data-s="{find}"><td data-v="{r.date}">{day}</td>'
+                 f'<td>{logo(r.symbol)}</td>'
+                 f'<td data-v="{escape(r.symbol)}"><a href="{link}" target="_blank" rel="noopener">{escape(r.symbol)}</a>'
+                 f'<small>{escape(name)}</small></td>'
+                 f'<td><span class="tag {"up" if up else "down"}">{"▲ Moved above" if up else "▼ Moved below"}</span></td>'
+                 f'<td data-v="{r.close_on_cross}">₹{r.close_on_cross:,.2f}</td>'
+                 f'<td data-v="{r.latest_close}">₹{r.latest_close:,.2f}</td>'
+                 f'<td data-v="{r.latest_sma400}">₹{r.latest_sma400:,.2f}</td>'
+                 f'<td data-v="{abs(gap):.4f}" style="color:{"#108a3e" if gap >= 0 else "#c8323c"}">{gap:+.2f}%{near}</td></tr>')
     note = ""
     if now.weekday() < 5 and (9, 15) <= (now.hour, now.minute) < (15, 30):
         note = ('<p class="note">The market was open during this run, so today\'s '
