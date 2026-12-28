@@ -60,10 +60,14 @@ a{color:#3b2d7d;font-weight:600}
 small{display:block;color:#5d5d7a;font-size:.8rem;white-space:normal;min-width:150px}
 .help{background:#fff;border-radius:10px;padding:14px 18px;line-height:1.6}.help p{margin:4px 0}
 th{cursor:pointer}footer{color:#5d5d7a;font-size:.85rem;margin-top:16px;line-height:1.6}
+.act{display:inline-block;margin:0 8px 12px 0;padding:9px 16px;border-radius:6px;background:#3b2d7d;color:#fff;text-decoration:none}
 .up{background:#dcf5e5;color:#0b6e30}.down{background:#fde3e5;color:#a5222c}
 </style></head><body>
 <header><h1>SMA 400 crosses</h1><p>NSE daily candles. Run: __RUN__</p></header><main>
 __NOTE__
+<p><a class="act" href="" onclick="location.reload();return false">⟳ Reload page</a>
+<a class="act" href="https://github.com/AjisGitHub/Trading/actions/workflows/sma400_cross.yml" target="_blank" rel="noopener">Run a new scan (owner)</a><br>
+The list updates about every 30 minutes in market hours. This page reloads itself every 5 minutes.</p>
 <div class="help"><p><b>What is this page?</b> It lists NSE stocks whose daily closing price recently moved across their 400-day average price (SMA 400), a long-term trend line.</p>
 <p><span class="tag up">▲ Moved above</span> Price went from below the average to above it.</p>
 <p><span class="tag down">▼ Moved below</span> Price went from above the average to below it.</p>
@@ -84,6 +88,7 @@ var side="",q=document.getElementById("q");
 function show(){document.querySelectorAll("tbody tr").forEach(function(r){
 r.hidden=(side&&r.dataset.c!==side)||r.dataset.s.indexOf(q.value.toUpperCase())<0})}
 q.oninput=show;
+setInterval(function(){if(!q.value&&!side)location.reload()},300000);
 document.querySelectorAll("th").forEach(function(h,i){var d=1;h.onclick=function(){
 var b=document.querySelector("tbody");
 Array.from(b.rows).sort(function(x,y){
