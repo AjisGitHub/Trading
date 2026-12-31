@@ -11,3 +11,4 @@ run_time,data_date,status,scanned,total,matches,notes
 26 Dec 2026 01:02 IST,2026-12-24,OK,2459,2459,0,
 29 Dec 2026 05:08 IST,2026-12-28,OK,47,2470,0,2423 symbol(s) skipped: latest bar older than 28 Dec 2026.
 30 Dec 2026 02:33 IST,2026-12-29,OK,30,2470,0,2440 symbol(s) skipped: latest bar older than 29 Dec 2026.
+01 Jan 2027 02:17 IST,2026-12-31,OK,33,2473,0,Yahoo had no data for 1 symbol(s); tried NSE fallback. | No data from either source: TITANSEC | 2439 symbol(s) skipped: latest bar older than 31 Dec 2026.
